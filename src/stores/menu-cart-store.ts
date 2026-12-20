@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 
+import { runWhenCustomerAuthed } from "@/lib/auth/customer-client";
 import {
   emptyCartSnapshot,
   readCartSnapshot,
@@ -61,29 +62,35 @@ export const useMenuCartStore = create<MenuCartState>()((set, get) => ({
     set({ lines: saved.lines, storeNotes: saved.storeNotes, hydrated: true });
   },
   add: (line, quantity = 1) => {
-    const current = get();
-    const lines = mergeLine(current.lines, line, quantity);
-    persist(lines, current.storeNotes);
-    set({ lines });
-    reportCartIntent(line.storeId, line.productId);
+    void runWhenCustomerAuthed(() => {
+      const current = get();
+      const lines = mergeLine(current.lines, line, quantity);
+      persist(lines, current.storeNotes);
+      set({ lines });
+      reportCartIntent(line.storeId, line.productId);
+    });
   },
   addMany: (entries) => {
-    const current = get();
-    let lines = current.lines;
-    for (const entry of entries) {
-      lines = mergeLine(lines, entry.line, entry.quantity ?? 1);
-      reportCartIntent(entry.line.storeId, entry.line.productId);
-    }
-    persist(lines, current.storeNotes);
-    set({ lines });
+    void runWhenCustomerAuthed(() => {
+      const current = get();
+      let lines = current.lines;
+      for (const entry of entries) {
+        lines = mergeLine(lines, entry.line, entry.quantity ?? 1);
+        reportCartIntent(entry.line.storeId, entry.line.productId);
+      }
+      persist(lines, current.storeNotes);
+      set({ lines });
+    });
   },
   increase: (lineKey) => {
-    const current = get();
-    const lines = current.lines.map((item) =>
-      item.lineKey === lineKey ? { ...item, quantity: Math.min(99, item.quantity + 1) } : item,
-    );
-    persist(lines, current.storeNotes);
-    set({ lines });
+    void runWhenCustomerAuthed(() => {
+      const current = get();
+      const lines = current.lines.map((item) =>
+        item.lineKey === lineKey ? { ...item, quantity: Math.min(99, item.quantity + 1) } : item,
+      );
+      persist(lines, current.storeNotes);
+      set({ lines });
+    });
   },
   remove: (lineKey) => {
     const current = get();

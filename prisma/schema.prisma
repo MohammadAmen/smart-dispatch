@@ -103,6 +103,8 @@ model User {
   role         Role     @default(DISPATCHER)
   language     String   @default("ar") // "ar" or "en"
   passwordHash String?
+  /// True after a customer chose a real password (legacy phone-only accounts stay false until setup).
+  customerPasswordSet Boolean @default(false)
   fcmToken     String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt

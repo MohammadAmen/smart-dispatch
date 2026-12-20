@@ -131,8 +131,11 @@ export function MenuPersistentCart({
     try {
       const authed = await fetchCustomerProfile();
       if (!authed) {
+        placingRef.current = false;
         onCheckoutOpenChange(false);
-        requestCustomerAuth();
+        requestCustomerAuth(() => {
+          void placeOrder();
+        });
         return;
       }
       if (!draft.phone.trim()) {
@@ -142,7 +145,7 @@ export function MenuPersistentCart({
         });
       }
       const addressText = dineIn ? dineIn.tableLabel : composeDeliveryAddress(draft);
-      if (!dineIn && (!draft.phone.trim() || !addressText)) {
+      if (!dineIn && (!(draft.phone.trim() || authed.phone) || !addressText)) {
         setError(t("menu.addressMissing"));
         onCheckoutOpenChange(true);
         return;
@@ -171,7 +174,7 @@ export function MenuPersistentCart({
           "Idempotency-Key": idempotencyKey,
         },
         body: JSON.stringify({
-          phone: draft.phone,
+          phone: draft.phone.trim() || authed.phone,
           addressText,
           latitude: draft.latitude,
           longitude: draft.longitude,

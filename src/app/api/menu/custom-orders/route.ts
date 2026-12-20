@@ -1,3 +1,4 @@
+import { readPhoneSessionUser } from "@/lib/auth/customer-profile";
 import { appendMenuTrackToken } from "@/lib/stores/menu-track-cookie";
 import { placeSpecialCustomOrder } from "@/lib/stores/custom-order-service";
 import { saveCustomOrderImage, isImageFile } from "@/lib/stores/product-image";
@@ -25,10 +26,15 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ ok: false, error: message }, { status: 400 });
   }
 
+  const sessionUser = await readPhoneSessionUser();
+  if (!sessionUser) {
+    return Response.json({ ok: false, error: "Sign in first." }, { status: 401 });
+  }
+
   try {
     const result = await placeSpecialCustomOrder({
       storeId: String(form.get("storeId") ?? ""),
-      phone: String(form.get("phone") ?? ""),
+      phone: sessionUser.phone,
       addressText: String(form.get("addressText") ?? ""),
       customNotes: String(form.get("customNotes") ?? ""),
       scheduledDate: String(form.get("scheduledDate") ?? ""),

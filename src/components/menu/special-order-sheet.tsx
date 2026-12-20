@@ -15,6 +15,7 @@ import { useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from "
 
 import { useLocale } from "@/components/providers/locale-provider";
 import { Button } from "@/components/ui/button";
+import { fetchCustomerProfile, requestCustomerAuth } from "@/lib/auth/customer-client";
 import { CUSTOM_ORDER_MIN_LEAD_MS } from "@/lib/stores/custom-order";
 import { composeDeliveryAddress, type MenuCheckoutDraft } from "@/lib/stores/menu-checkout";
 import { rememberTrackingToken } from "@/lib/stores/menu-track-store";
@@ -106,8 +107,15 @@ export function SpecialOrderSheet({
   };
 
   const submit = async (): Promise<void> => {
+    const authed = await fetchCustomerProfile();
+    if (!authed) {
+      requestCustomerAuth(() => {
+        void submit();
+      });
+      return;
+    }
     const addressText = composeDeliveryAddress(draft);
-    if (!draft.phone.trim() || !addressText) {
+    if (!(draft.phone.trim() || authed.phone) || !addressText) {
       onError(t("menu.addressMissing"));
       return;
     }

@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 
+import { runWhenCustomerAuthed } from "@/lib/auth/customer-client";
 import {
   readSavedStores,
   writeSavedStores,
@@ -25,17 +26,21 @@ export const useSavedStoresStore = create<SavedStoresState>()((set, get) => ({
   },
   isSaved: (storeId) => get().stores.some((store) => store.id === storeId),
   toggle: (store) => {
-    const current = get().stores;
-    const exists = current.some((item) => item.id === store.id);
-    const stores = exists
-      ? current.filter((item) => item.id !== store.id)
-      : [store, ...current];
-    writeSavedStores(stores);
-    set({ stores, hydrated: true });
+    void runWhenCustomerAuthed(() => {
+      const current = get().stores;
+      const exists = current.some((item) => item.id === store.id);
+      const stores = exists
+        ? current.filter((item) => item.id !== store.id)
+        : [store, ...current];
+      writeSavedStores(stores);
+      set({ stores, hydrated: true });
+    });
   },
   remove: (storeId) => {
-    const stores = get().stores.filter((store) => store.id !== storeId);
-    writeSavedStores(stores);
-    set({ stores, hydrated: true });
+    void runWhenCustomerAuthed(() => {
+      const stores = get().stores.filter((store) => store.id !== storeId);
+      writeSavedStores(stores);
+      set({ stores, hydrated: true });
+    });
   },
 }));
