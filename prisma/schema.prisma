@@ -761,3 +761,20 @@ model OrderDispute {
   @@index([faultParty])
   @@map("order_disputes")
 }
+
+/// Runtime idempotency locks for menu checkout. Must stay in schema so
+/// `prisma db push` never drops live placement rows.
+model OrderPlaceLock {
+  idempotencyKey String   @id @db.VarChar(80)
+  customerId     String   @db.VarChar(36)
+  orderNumber    String   @default("") @db.VarChar(64)
+  trackingToken  String   @default("") @db.VarChar(64)
+  deliveryFee    Float    @default(0)
+  fingerprint    String   @db.VarChar(128)
+  status         String   @default("PROCESSING") @db.VarChar(24)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @default(now()) @updatedAt
+
+  @@index([customerId, fingerprint, createdAt], map: "order_place_locks_customer_fingerprint_created_idx")
+  @@map("order_place_locks")
+}
