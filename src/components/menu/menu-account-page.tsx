@@ -223,16 +223,6 @@ export function MenuAccountPage(): ReactNode {
                     {saving ? t("common.loading") : t("common.save")}
                   </button>
                 ) : null}
-                <button
-                  type="button"
-                  onClick={() => {
-                    void logoutCustomer();
-                  }}
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
-                >
-                  <LogOut className="size-4" />
-                  {t("menu.accountLogout")}
-                </button>
               </>
             ) : (
               <>
@@ -309,6 +299,25 @@ export function MenuAccountPage(): ReactNode {
             })}
           </div>
         </section>
+
+        {profile ? (
+          <section className="rounded-3xl border border-rose-200/80 bg-white p-4 shadow-sm dark:border-rose-500/20 dark:bg-slate-950">
+            <p className="mb-1 text-sm font-bold text-slate-900 dark:text-slate-100">
+              {t("menu.accountLogout")}
+            </p>
+            <p className="mb-3 text-xs text-slate-500">{t("menu.accountLogoutHint")}</p>
+            <button
+              type="button"
+              onClick={() => {
+                void logoutCustomer();
+              }}
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 text-sm font-bold text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200"
+            >
+              <LogOut className="size-4" />
+              {t("menu.accountLogout")}
+            </button>
+          </section>
+        ) : null}
       </main>
     </div>
   );

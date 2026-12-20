@@ -6,12 +6,14 @@ import {
   Check,
   ChefHat,
   ClipboardList,
+  Clock3,
   Link2,
   LoaderCircle,
   MapPin,
   MessageCircle,
   PackageCheck,
   Phone,
+  Radio,
   ReceiptText,
   ShoppingBag,
   Sparkles,
@@ -49,30 +51,24 @@ import { cn } from "@/lib/utils";
 
 const POLL_MS = 4000;
 const PAGE_SIZE = 5;
-const FILTERS = [
-  "ALL",
-  "PENDING",
-  "PREPARING",
-  "READY_FOR_PICKUP",
-  "IN_TRANSIT",
-  "DELIVERED",
-  "CANCELED",
-] as const;
+const FILTERS = ["ALL", "ACTIVE", "PAST"] as const;
 const RECEIPT_STATUSES = new Set(["READY_FOR_PICKUP", "ASSIGNED", "IN_TRANSIT", "DELIVERED"]);
+const CLOSED_STATUSES = new Set(["DELIVERED", "CANCELED"]);
 
 type TrackerFilter = (typeof FILTERS)[number];
+
+function isOpenOrder(status: string): boolean {
+  return !CLOSED_STATUSES.has(status);
+}
 
 function matchesFilter(status: string, filter: TrackerFilter): boolean {
   if (filter === "ALL") {
     return true;
   }
-  if (filter === "PENDING") {
-    return status === "PENDING" || status === "PENDING_QUOTE" || status === "QUOTE_ACCEPTED";
+  if (filter === "ACTIVE") {
+    return isOpenOrder(status);
   }
-  if (filter === "IN_TRANSIT") {
-    return status === "IN_TRANSIT" || status === "ASSIGNED";
-  }
-  return status === filter;
+  return !isOpenOrder(status);
 }
 
 function telHref(phone: string | null | undefined): string | null {
@@ -91,10 +87,10 @@ function filterLabel(
   if (filter === "ALL") {
     return t("menu.filterAll");
   }
-  if (filter === "IN_TRANSIT") {
-    return t("menu.filterOnTheWay");
+  if (filter === "ACTIVE") {
+    return t("menu.filterActive");
   }
-  return t(`status.order.${filter}`);
+  return t("menu.filterPast");
 }
 
 const statusTone: Record<string, BadgeTone> = {
@@ -228,6 +224,15 @@ export function OrderTrackerApp({
     }
     return counts;
   }, [orders]);
+  const currentOrder = useMemo(() => {
+    const open = orders.filter((order) => isOpenOrder(order.status));
+    if (open.length === 0) {
+      return null;
+    }
+    return [...open].sort(
+      (left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime(),
+    )[0];
+  }, [orders]);
 
   const loadMore = useCallback((): void => {
     setVisibleCount((current) => current + PAGE_SIZE);
@@ -263,7 +268,7 @@ export function OrderTrackerApp({
             <p className="mt-1.5 text-xs text-muted-foreground">{t("menu.trackSubtitle")}</p>
           </div>
         </div>
-        <div className="mt-4 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="mt-4 flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {FILTERS.map((filter) => {
             const active = statusFilter === filter;
             const count = filterCounts.get(filter) ?? 0;
@@ -276,29 +281,68 @@ export function OrderTrackerApp({
                   setVisibleCount(PAGE_SIZE);
                 }}
                 className={cn(
-                  "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors",
+                  "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors",
                   active
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-background/70 text-foreground",
+                    ? "border-amber-400 bg-amber-400 text-slate-900 shadow-sm shadow-amber-500/20"
+                    : "border-amber-200/80 bg-white/80 text-slate-700 dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-200",
                 )}
               >
                 {filterLabel(filter, t)}
                 <span
                   className={cn(
                     "rounded-full px-1.5 py-0.5 text-[10px] tabular-nums",
-                    active ? "bg-primary-foreground/15" : "bg-muted text-muted-foreground",
+                    active ? "bg-slate-900/10" : "bg-amber-100 text-amber-800 dark:bg-slate-800 dark:text-slate-300",
                   )}
                 >
-                  {count}
+                  ({count})
                 </span>
               </button>
             );
           })}
+          {currentOrder ? (
+            <button
+              type="button"
+              onClick={() => {
+                setStatusFilter("ACTIVE");
+                setVisibleCount(PAGE_SIZE);
+              }}
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-amber-300/80 bg-amber-50 px-3.5 text-xs font-semibold text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100"
+            >
+              <Clock3 className="size-3.5" />
+              {t("menu.currentOrderWaiting")}
+            </button>
+          ) : null}
         </div>
       </header>
 
       <div className="space-y-4 px-4 py-4">
-        {tokens.length > 0 ? (
+        {currentOrder ? (
+          <button
+            type="button"
+            onClick={() => {
+              setStatusFilter("ACTIVE");
+              setVisibleCount(PAGE_SIZE);
+            }}
+            className="flex w-full items-center gap-3 rounded-[1.4rem] border border-amber-200/90 bg-[linear-gradient(180deg,#fff8e8_0%,#fffdf8_100%)] px-4 py-3.5 text-start shadow-sm dark:border-amber-500/25 dark:bg-amber-500/10"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block text-[11px] font-medium text-amber-800/80 dark:text-amber-200/80">
+                {t("menu.currentOrderStatus")}
+              </span>
+              <span className="mt-0.5 block font-heading text-lg font-bold text-slate-900 dark:text-slate-50">
+                {t(`status.order.${currentOrder.status}`)}
+              </span>
+              <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
+                {t("menu.currentOrderHint")}
+              </span>
+            </span>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800 dark:bg-amber-400/20 dark:text-amber-100">
+              <Radio className="size-3.5" />
+              {t("menu.liveUpdatingShort")}
+            </span>
+          </button>
+        ) : null}
+        {tokens.length > 0 && !currentOrder ? (
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
             <span className="relative flex size-2">
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary/70" />
