@@ -25,6 +25,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 
 import { BrandMark } from "@/components/brand/brand-mark";
 import { DeliveryProofQrCard } from "@/components/menu/delivery-proof-qr-card";
+import { OrderLiveTrackSheet } from "@/components/menu/order-live-track-sheet";
 import { DeliverySuccessOverlay } from "@/components/menu/delivery-success-overlay";
 import { useLocale } from "@/components/providers/locale-provider";
 import { CustomerReceiptPreview } from "@/components/stores/vendor-thermal-receipt";
@@ -453,6 +454,7 @@ function TrackingCard({
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [receiptFullscreen, setReceiptFullscreen] = useState(false);
   const [celebrateOpen, setCelebrateOpen] = useState(false);
+  const [liveTrackOpen, setLiveTrackOpen] = useState(false);
   const [askCancel, setAskCancel] = useState(false);
   const [canceling, setCanceling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
@@ -688,6 +690,14 @@ function TrackingCard({
         </div>
       ) : null}
 
+      {liveTrackOpen && token ? (
+        <OrderLiveTrackSheet
+          token={token}
+          orderNumber={order.orderNumber}
+          onClose={() => setLiveTrackOpen(false)}
+        />
+      ) : null}
+
       {canceled ? (
         <div className="rounded-2xl border border-destructive/40 bg-destructive/10 px-3 py-3 text-sm text-destructive">
           <p className="font-medium">{t("menu.canceledTitle")}</p>
@@ -742,6 +752,16 @@ function TrackingCard({
               <MessageCircle className="size-3.5" />
               {t("menu.contactDriver")}
             </a>
+          ) : null}
+          {order.status === "IN_TRANSIT" && order.fulfillment !== "DINE_IN" && token ? (
+            <button
+              type="button"
+              onClick={() => setLiveTrackOpen(true)}
+              className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-amber-400 text-sm font-bold text-slate-900"
+            >
+              <MapPin className="size-4" />
+              {t("menu.trackOnMap")}
+            </button>
           ) : null}
         </div>
 

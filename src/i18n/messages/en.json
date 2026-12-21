@@ -279,7 +279,17 @@
     "activeCount": "{count} active routes",
     "focusRoute": "Focus map on route",
     "eta": "ETA",
-    "loading": "Loading map"
+    "loading": "Loading map",
+    "fullscreen": "Fullscreen",
+    "exitFullscreen": "Exit fullscreen",
+    "recenter": "Recenter map",
+    "etaMinutes": "Arriving in {minutes} min",
+    "distanceKm": "{km} km away",
+    "waitingDriver": "Waiting for the courier location",
+    "routeToPickup": "Route to pickup",
+    "routeToCustomer": "Route to drop-off",
+    "liveTrack": "Live tracking",
+    "trackUnavailable": "Could not load the map right now. Try again."
   },
   "dispatch": {
     "kicker": "Command floor",
@@ -1200,6 +1210,7 @@
     "trackLookup": "Show orders",
     "trackOrder": "Order number (optional)",
     "liveUpdating": "Status refreshes automatically every few seconds.",
+    "trackOnMap": "Track on the map",
     "canceledTitle": "This order was canceled",
     "canceledReason": "Reason",
     "step": {

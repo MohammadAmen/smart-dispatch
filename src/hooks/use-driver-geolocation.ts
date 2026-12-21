@@ -19,6 +19,7 @@ const MIN_SYNC_MS = 12_000;
 export function useDriverGeolocation(): void {
   const driverId = useDriverStore((state) => state.driverId);
   const dutyStatus = useDriverStore((state) => state.dutyStatus);
+  const hasAssignment = useDriverStore((state) => Boolean(state.assignment));
   const lastSent = useRef<{ point: LatLngTuple; at: number } | null>(null);
   const wakeLock = useRef<WakeLockSentinel | null>(null);
 
@@ -46,10 +47,12 @@ export function useDriverGeolocation(): void {
           )
         : Number.POSITIVE_INFINITY;
       const elapsed = previous ? Date.now() - previous.at : MIN_SYNC_MS;
+      const minMoveKm = hasAssignment ? 0.015 : MIN_MOVE_KM;
+      const minSyncMs = hasAssignment ? 5_000 : MIN_SYNC_MS;
 
       if (
         navigator.onLine &&
-        (force || movedKm >= MIN_MOVE_KM || elapsed >= MIN_SYNC_MS)
+        (force || movedKm >= minMoveKm || elapsed >= minSyncMs)
       ) {
         lastSent.current = { point, at: Date.now() };
         void patchDriver({
@@ -88,7 +91,7 @@ export function useDriverGeolocation(): void {
     return () => {
       navigator.geolocation.clearWatch(watchId);
     };
-  }, [driverId, dutyStatus]);
+  }, [driverId, dutyStatus, hasAssignment]);
 
   useEffect(() => {
     if (dutyStatus !== "AVAILABLE" || !("wakeLock" in navigator)) {

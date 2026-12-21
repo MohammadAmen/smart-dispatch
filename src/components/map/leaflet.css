@@ -164,3 +164,32 @@
     animation: none;
   }
 }
+
+.sd-live-pin {
+  background: transparent;
+  border: none;
+}
+
+.sd-live-dest,
+.sd-live-moto {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.sd-live-dest-pulse,
+.sd-live-moto-pulse {
+  position: absolute;
+  inset: 6px;
+  border-radius: 999px;
+  background: color-mix(in oklch, #e9b71f 42%, transparent);
+  animation: sd-marker-glow 2s ease-out infinite;
+}
+
+.sd-live-moto {
+  transition: transform 0.35s ease;
+}
+
+.sd-live-route {
+  filter: drop-shadow(0 0 8px color-mix(in oklch, #e9b71f 50%, transparent));
+}

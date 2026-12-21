@@ -279,7 +279,17 @@
     "activeCount": "{count} مسارات نشطة",
     "focusRoute": "تركيز الخريطة على المسار",
     "eta": "الوصول",
-    "loading": "جاري تحميل الخريطة"
+    "loading": "جاري تحميل الخريطة",
+    "fullscreen": "ملء الشاشة",
+    "exitFullscreen": "إغلاق ملء الشاشة",
+    "recenter": "إعادة توسيط الخريطة",
+    "etaMinutes": "الوصول خلال {minutes} د",
+    "distanceKm": "المسافة {km} كم",
+    "waitingDriver": "بانتظار موقع المندوب",
+    "routeToPickup": "المسار إلى نقطة الاستلام",
+    "routeToCustomer": "المسار إلى موقع التسليم",
+    "liveTrack": "متابعة مباشرة",
+    "trackUnavailable": "تعذر تحميل الخريطة الآن. حاول مرة أخرى."
   },
   "dispatch": {
     "kicker": "أرضية القيادة",
@@ -1200,6 +1210,7 @@
     "trackLookup": "عرض الطلبات",
     "trackOrder": "رقم الطلب (اختياري)",
     "liveUpdating": "يتم تحديث الحالة تلقائياً كل بضع ثوانٍ.",
+    "trackOnMap": "متابعة على الخريطة",
     "canceledTitle": "تم إلغاء هذا الطلب",
     "canceledReason": "السبب",
     "step": {
