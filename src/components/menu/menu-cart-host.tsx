@@ -10,6 +10,7 @@ import {
   fetchCustomerProfile,
 } from "@/lib/auth/customer-client";
 import { publishMenuCheckoutState } from "@/lib/menu/chrome-events";
+import { readPreciseLocation } from "@/lib/geo/precise-location";
 import { CUSTOMER_ADDRESSES_EVENT } from "@/lib/stores/customer-addresses-client";
 import {
   emptyCheckoutDraft,
@@ -90,22 +91,27 @@ export function MenuCartHost(): ReactNode {
   }, []);
 
   const locate = useCallback((): void => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      return;
-    }
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
+    void readPreciseLocation({
+      onProgress: (fix) => {
         setDraft((current) => ({
           ...current,
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
+          latitude: fix.latitude,
+          longitude: fix.longitude,
         }));
-        setLocating(false);
       },
-      () => setLocating(false),
-      { enableHighAccuracy: true, timeout: 12_000, maximumAge: 30_000 },
-    );
+    })
+      .then((fix) => {
+        setDraft((current) => ({
+          ...current,
+          latitude: fix.latitude,
+          longitude: fix.longitude,
+        }));
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        setLocating(false);
+      });
   }, []);
 
   if (dineIn) {
