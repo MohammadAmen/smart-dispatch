@@ -1,6 +1,5 @@
-import { mergeMenuTrackTokens, readMenuTrackTokens } from "@/lib/stores/menu-track-cookie";
-import { isTrackingToken, uniqueTrackingTokens } from "@/lib/stores/tracking-token";
-import { getPublicOrdersByTokens } from "@/lib/stores/vendor-orders";
+import { readPhoneSessionUser } from "@/lib/auth/customer-profile";
+import { getPublicOrdersForCustomer } from "@/lib/stores/vendor-orders";
 import type { VendorOrderRecord } from "@/lib/stores/order-types";
 
 export const runtime = "nodejs";
@@ -11,22 +10,14 @@ export interface PublicOrdersResponse {
   orders: VendorOrderRecord[];
 }
 
-async function loadOwnedOrders(tokens: string[]): Promise<VendorOrderRecord[]> {
-  const merged = await mergeMenuTrackTokens(tokens);
-  return getPublicOrdersByTokens(merged);
-}
-
-export async function GET(request: Request): Promise<Response> {
-  const url = new URL(request.url);
-  const urlToken = url.searchParams.get("token")?.trim() ?? "";
-  const cookieTokens = await readMenuTrackTokens();
-  const tokens = uniqueTrackingTokens([urlToken, ...cookieTokens]);
+async function loadSessionOrders(): Promise<Response> {
+  const user = await readPhoneSessionUser();
+  if (!user || user.role !== "CUSTOMER") {
+    return Response.json({ ok: true, orders: [] } satisfies PublicOrdersResponse);
+  }
 
   try {
-    if (isTrackingToken(urlToken)) {
-      await mergeMenuTrackTokens(tokens);
-    }
-    const orders = await getPublicOrdersByTokens(tokens);
+    const orders = await getPublicOrdersForCustomer(user.id, user.phone);
     return Response.json({ ok: true, orders } satisfies PublicOrdersResponse);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to load orders.";
@@ -34,23 +25,10 @@ export async function GET(request: Request): Promise<Response> {
   }
 }
 
-export async function POST(request: Request): Promise<Response> {
-  let bodyTokens: unknown[] = [];
+export async function GET(): Promise<Response> {
+  return loadSessionOrders();
+}
 
-  try {
-    const body = (await request.json()) as { tokens?: unknown };
-    if (Array.isArray(body.tokens)) {
-      bodyTokens = body.tokens;
-    }
-  } catch {
-    bodyTokens = [];
-  }
-
-  try {
-    const orders = await loadOwnedOrders(uniqueTrackingTokens(bodyTokens));
-    return Response.json({ ok: true, orders } satisfies PublicOrdersResponse);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to load orders.";
-    return Response.json({ ok: false, error: message }, { status: 500 });
-  }
+export async function POST(): Promise<Response> {
+  return loadSessionOrders();
 }

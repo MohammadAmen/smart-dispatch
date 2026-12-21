@@ -4,6 +4,11 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { MenuPersistentCart } from "@/components/menu/menu-persistent-cart";
+import {
+  CUSTOMER_LOGOUT_EVENT,
+  CUSTOMER_READY_EVENT,
+  fetchCustomerProfile,
+} from "@/lib/auth/customer-client";
 import { publishMenuCheckoutState } from "@/lib/menu/chrome-events";
 import {
   emptyCheckoutDraft,
@@ -33,8 +38,17 @@ export function MenuCartHost(): ReactNode {
   const writeTimer = useRef<number | null>(null);
 
   useEffect(() => {
-    setDraft(readCheckoutDraft());
-    setHydrated(true);
+    const syncDraft = (): void => {
+      setDraft(readCheckoutDraft());
+      setHydrated(true);
+    };
+    void fetchCustomerProfile().finally(syncDraft);
+    window.addEventListener(CUSTOMER_READY_EVENT, syncDraft);
+    window.addEventListener(CUSTOMER_LOGOUT_EVENT, syncDraft);
+    return () => {
+      window.removeEventListener(CUSTOMER_READY_EVENT, syncDraft);
+      window.removeEventListener(CUSTOMER_LOGOUT_EVENT, syncDraft);
+    };
   }, []);
 
   useEffect(() => {

@@ -602,6 +602,34 @@ export async function listStoreOrders(storeId: string): Promise<VendorOrderRecor
   return attachItems(rows);
 }
 
+export async function getPublicOrdersForCustomer(
+  customerId: string,
+  phone: string,
+): Promise<VendorOrderRecord[]> {
+  await ensureOrderBundleSchema();
+  const rows = await prisma.order.findMany({
+    where: {
+      parentOrderId: null,
+      OR: [
+        { customerId },
+        { customerId: null, customerPhone: phone },
+      ],
+    },
+    select: { id: true, trackingToken: true },
+    orderBy: { createdAt: "desc" },
+    take: 40,
+  });
+
+  const tokens: string[] = [];
+  for (const row of rows) {
+    const token = row.trackingToken?.trim() || (await ensureOrderTrackingToken(row.id));
+    if (token) {
+      tokens.push(token);
+    }
+  }
+  return getPublicOrdersByTokens(tokens);
+}
+
 export async function getPublicOrdersByTokens(tokens: string[]): Promise<VendorOrderRecord[]> {
   await ensureOrderBundleSchema();
   await ensureCustomOrderSchema();

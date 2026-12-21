@@ -34,6 +34,11 @@ import { MenuViewSwitcher } from "@/components/menu/menu-view-switcher";
 import { SpecialOrderSheet } from "@/components/menu/special-order-sheet";
 import { SplashOverlay } from "@/components/menu/splash-overlay";
 import { useLocale } from "@/components/providers/locale-provider";
+import {
+  CUSTOMER_LOGOUT_EVENT,
+  CUSTOMER_READY_EVENT,
+  fetchCustomerProfile,
+} from "@/lib/auth/customer-client";
 import { requestMenuCartOpen } from "@/lib/menu/chrome-events";
 import { prefetchMenuImages } from "@/lib/menu/image-cache";
 import {
@@ -166,13 +171,24 @@ export function MenuApp({
   }, [dineIn?.tableId, store.id]);
 
   useEffect(() => {
-    const saved = readCheckoutDraft(phone);
-    setDraft((current) => ({
-      ...saved,
-      phone: phone.trim() || saved.phone || current.phone,
-    }));
-    setViewMode(readMenuViewMode());
-    setHydrated(true);
+    const syncDraft = (): void => {
+      const saved = readCheckoutDraft(phone);
+      setDraft((current) => ({
+        ...saved,
+        phone: phone.trim() || saved.phone || current.phone,
+      }));
+    };
+    void fetchCustomerProfile().finally(() => {
+      syncDraft();
+      setViewMode(readMenuViewMode());
+      setHydrated(true);
+    });
+    window.addEventListener(CUSTOMER_READY_EVENT, syncDraft);
+    window.addEventListener(CUSTOMER_LOGOUT_EVENT, syncDraft);
+    return () => {
+      window.removeEventListener(CUSTOMER_READY_EVENT, syncDraft);
+      window.removeEventListener(CUSTOMER_LOGOUT_EVENT, syncDraft);
+    };
   }, [phone]);
 
   useEffect(() => {

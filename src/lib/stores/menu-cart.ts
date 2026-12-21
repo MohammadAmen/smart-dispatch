@@ -1,3 +1,5 @@
+import { cartStorageKey } from "@/lib/auth/customer-scope";
+
 export const MENU_CART_KEY = "sd-menu-cart-v2";
 
 export interface MenuCartLine {
@@ -73,7 +75,11 @@ export function readCartSnapshot(): MenuCartSnapshot {
     return fallback;
   }
   try {
-    const raw = window.localStorage.getItem(MENU_CART_KEY);
+    const key = cartStorageKey();
+    if (!key) {
+      return fallback;
+    }
+    const raw = window.localStorage.getItem(key);
     if (!raw) {
       return fallback;
     }
@@ -107,7 +113,11 @@ export function writeCartSnapshot(snapshot: MenuCartSnapshot): void {
     return;
   }
   try {
-    window.localStorage.setItem(MENU_CART_KEY, JSON.stringify(snapshot));
+    const key = cartStorageKey();
+    if (!key) {
+      return;
+    }
+    window.localStorage.setItem(key, JSON.stringify(snapshot));
   } catch {
     // Private mode can block storage.
   }

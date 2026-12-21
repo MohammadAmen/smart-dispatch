@@ -236,7 +236,7 @@ export function CustomerPhoneGate(): ReactElement | null {
       >
         <button
           type="button"
-          className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#f59e0b33,transparent_55%),linear-gradient(180deg,#020617f2,#0f172af5)]"
+          className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#fde68a66,transparent_52%),linear-gradient(180deg,#fffdf9e8,#f8f1e4f2)]"
           aria-label={t("common.close")}
           onClick={closeGate}
         />
@@ -247,40 +247,40 @@ export function CustomerPhoneGate(): ReactElement | null {
           exit={{ y: 28, opacity: 0 }}
           transition={{ type: "spring", stiffness: 320, damping: 28 }}
           onSubmit={(event) => void onSubmit(event)}
-          className="relative z-10 mb-0 max-h-[min(92dvh,44rem)] w-full max-w-md overflow-y-auto rounded-t-[2rem] border border-white/10 bg-[linear-gradient(165deg,#111827_0%,#020617_55%,#0b1220_100%)] px-5 pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-white shadow-[0_-40px_100px_-24px_rgba(245,158,11,0.35)] sm:mb-6 sm:rounded-[2rem]"
+          className="relative z-10 mb-0 max-h-[min(92dvh,44rem)] w-full max-w-md overflow-y-auto rounded-t-[2rem] border border-amber-100 bg-[linear-gradient(180deg,#ffffff_0%,#fffdf9_58%,#fff8ec_100%)] px-5 pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-slate-900 shadow-[0_-28px_80px_-28px_rgba(245,158,11,0.45)] sm:mb-6 sm:rounded-[2rem]"
           dir={locale === "ar" ? "rtl" : "ltr"}
         >
           <button
             type="button"
             onClick={closeGate}
-            className="absolute end-4 top-4 inline-flex size-9 items-center justify-center rounded-full bg-white/8 text-white/80 ring-1 ring-white/10"
+            className="absolute end-4 top-4 inline-flex size-9 items-center justify-center rounded-full bg-slate-50 text-slate-500 ring-1 ring-slate-200"
             aria-label={t("common.close")}
           >
             <X className="size-4" />
           </button>
 
-          <div className="pointer-events-none absolute -top-24 left-1/2 size-56 -translate-x-1/2 rounded-full bg-amber-400/20 blur-3xl" />
+          <div className="pointer-events-none absolute -top-24 left-1/2 size-56 -translate-x-1/2 rounded-full bg-amber-300/35 blur-3xl" />
 
           <div className="relative flex flex-col items-center text-center">
-            <div className="mb-4 flex size-16 items-center justify-center rounded-[1.35rem] bg-amber-400/15 ring-1 ring-amber-300/35">
+            <div className="mb-4 flex size-16 items-center justify-center rounded-[1.35rem] bg-amber-400/15 ring-1 ring-amber-200">
               <BrandMark size={40} rounded={false} className="h-10 w-10 border-0 shadow-none" />
             </div>
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.22em] text-amber-300 uppercase">
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.22em] text-amber-700 uppercase">
               <Sparkles className="size-3.5" />
               BEEV
             </p>
-            <h2 id={titleId} className="mt-2 font-heading text-[1.65rem] font-bold tracking-tight">
+            <h2 id={titleId} className="mt-2 font-heading text-[1.65rem] font-bold tracking-tight text-slate-900">
               {title}
             </h2>
-            <p className="mt-2 max-w-sm text-sm leading-6 text-slate-300">{body}</p>
-            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1 text-[11px] font-medium text-amber-100/90 ring-1 ring-white/10">
+            <p className="mt-2 max-w-sm text-sm leading-6 text-slate-500">{body}</p>
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-[11px] font-medium text-amber-800 ring-1 ring-amber-200">
               <LockKeyhole className="size-3.5" />
               {t("menu.phoneGate.requiredHint")}
             </p>
           </div>
 
           {mode !== "setup" ? (
-            <div className="relative mt-5 grid grid-cols-2 gap-2 rounded-2xl bg-white/5 p-1 ring-1 ring-white/10">
+            <div className="relative mt-5 grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1 ring-1 ring-slate-200">
               <button
                 type="button"
                 onClick={() => {
@@ -288,7 +288,7 @@ export function CustomerPhoneGate(): ReactElement | null {
                   setError(null);
                 }}
                 className={`h-10 rounded-xl text-sm font-semibold ${
-                  mode === "login" ? "bg-amber-400 text-slate-950" : "text-slate-300"
+                  mode === "login" ? "bg-amber-400 text-slate-950 shadow-sm" : "text-slate-500"
                 }`}
               >
                 {t("menu.phoneGate.loginTab")}
@@ -300,7 +300,7 @@ export function CustomerPhoneGate(): ReactElement | null {
                   setError(null);
                 }}
                 className={`h-10 rounded-xl text-sm font-semibold ${
-                  mode === "register" ? "bg-amber-400 text-slate-950" : "text-slate-300"
+                  mode === "register" ? "bg-amber-400 text-slate-950 shadow-sm" : "text-slate-500"
                 }`}
               >
                 {t("menu.phoneGate.registerTab")}
@@ -310,10 +310,10 @@ export function CustomerPhoneGate(): ReactElement | null {
 
           <div className="relative mt-5 space-y-3">
             {mode !== "login" ? (
-              <label className="block text-start text-xs font-medium text-slate-400">
+              <label className="block text-start text-xs font-medium text-slate-500">
                 {t("menu.phoneGate.name")}
-                <span className="mt-1.5 flex h-12 items-center gap-2 rounded-2xl border border-white/12 bg-white/5 px-3 focus-within:border-amber-300/70 focus-within:ring-2 focus-within:ring-amber-300/25">
-                  <UserRound className="size-4 shrink-0 text-amber-300/90" />
+                <span className="mt-1.5 flex h-12 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 focus-within:border-amber-400 focus-within:ring-2 focus-within:ring-amber-300/30">
+                  <UserRound className="size-4 shrink-0 text-amber-600" />
                   <input
                     required
                     autoComplete="name"
@@ -321,16 +321,16 @@ export function CustomerPhoneGate(): ReactElement | null {
                     value={name}
                     onChange={(event) => setName(event.target.value)}
                     placeholder={t("menu.phoneGate.nameHint")}
-                    className="h-full w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
+                    className="h-full w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
                   />
                 </span>
               </label>
             ) : null}
 
-            <label className="block text-start text-xs font-medium text-slate-400">
+            <label className="block text-start text-xs font-medium text-slate-500">
               {t("menu.phoneGate.phone")}
-              <span className="mt-1.5 flex h-12 items-center gap-2 rounded-2xl border border-white/12 bg-white/5 px-3 focus-within:border-amber-300/70 focus-within:ring-2 focus-within:ring-amber-300/25">
-                <Phone className="size-4 shrink-0 text-amber-300/90" />
+              <span className="mt-1.5 flex h-12 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 focus-within:border-amber-400 focus-within:ring-2 focus-within:ring-amber-300/30">
+                <Phone className="size-4 shrink-0 text-amber-600" />
                 <input
                   required
                   inputMode="tel"
@@ -339,16 +339,16 @@ export function CustomerPhoneGate(): ReactElement | null {
                   value={phone}
                   onChange={(event) => setPhone(event.target.value)}
                   placeholder={t("menu.phoneGate.phoneHint")}
-                  className="h-full w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
+                  className="h-full w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
                   dir="ltr"
                 />
               </span>
             </label>
 
-            <label className="block text-start text-xs font-medium text-slate-400">
+            <label className="block text-start text-xs font-medium text-slate-500">
               {t("menu.phoneGate.password")}
-              <span className="mt-1.5 flex h-12 items-center gap-2 rounded-2xl border border-white/12 bg-white/5 px-3 focus-within:border-amber-300/70 focus-within:ring-2 focus-within:ring-amber-300/25">
-                <LockKeyhole className="size-4 shrink-0 text-amber-300/90" />
+              <span className="mt-1.5 flex h-12 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 focus-within:border-amber-400 focus-within:ring-2 focus-within:ring-amber-300/30">
+                <LockKeyhole className="size-4 shrink-0 text-amber-600" />
                 <input
                   required
                   type="password"
@@ -356,16 +356,16 @@ export function CustomerPhoneGate(): ReactElement | null {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder={t("menu.phoneGate.passwordHint")}
-                  className="h-full w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
+                  className="h-full w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
                 />
               </span>
             </label>
 
             {mode !== "login" ? (
-              <label className="block text-start text-xs font-medium text-slate-400">
+              <label className="block text-start text-xs font-medium text-slate-500">
                 {t("menu.phoneGate.confirmPassword")}
-                <span className="mt-1.5 flex h-12 items-center gap-2 rounded-2xl border border-white/12 bg-white/5 px-3 focus-within:border-amber-300/70 focus-within:ring-2 focus-within:ring-amber-300/25">
-                  <LockKeyhole className="size-4 shrink-0 text-amber-300/90" />
+                <span className="mt-1.5 flex h-12 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 focus-within:border-amber-400 focus-within:ring-2 focus-within:ring-amber-300/30">
+                  <LockKeyhole className="size-4 shrink-0 text-amber-600" />
                   <input
                     required
                     type="password"
@@ -373,14 +373,14 @@ export function CustomerPhoneGate(): ReactElement | null {
                     value={confirmPassword}
                     onChange={(event) => setConfirmPassword(event.target.value)}
                     placeholder={t("menu.phoneGate.confirmPasswordHint")}
-                    className="h-full w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
+                    className="h-full w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
                   />
                 </span>
               </label>
             ) : null}
 
             {error ? (
-              <p className="rounded-2xl border border-rose-400/30 bg-rose-500/15 px-3 py-2 text-center text-sm text-rose-100">
+              <p className="rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 text-center text-sm text-rose-700">
                 {error}
               </p>
             ) : null}

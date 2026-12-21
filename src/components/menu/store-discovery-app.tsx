@@ -15,6 +15,11 @@ import { NearbyStoreCard } from "@/components/menu/nearby-store-card";
 import { WorthTryingRail } from "@/components/menu/worth-trying-rail";
 import { useLocale } from "@/components/providers/locale-provider";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import {
+  CUSTOMER_LOGOUT_EVENT,
+  CUSTOMER_READY_EVENT,
+  fetchCustomerProfile,
+} from "@/lib/auth/customer-client";
 import { BRAND_LOGO_SRC } from "@/lib/brand";
 import { calculateDistance } from "@/lib/geo";
 import {
@@ -107,15 +112,25 @@ export function StoreDiscoveryApp({
   }, [t]);
 
   useEffect(() => {
-    const saved = readCheckoutDraft(phone);
-    setDraft((current) => ({
-      ...saved,
-      phone: phone.trim() || saved.phone || current.phone,
-    }));
-    hydrateSaved();
-    // Seed session cache from SSR so later tab returns feel instant.
-    writeMenuCache(menuStoresKey("all", null), stores);
-    setHydrated(true);
+    const syncDraft = (): void => {
+      const saved = readCheckoutDraft(phone);
+      setDraft((current) => ({
+        ...saved,
+        phone: phone.trim() || saved.phone || current.phone,
+      }));
+      hydrateSaved();
+    };
+    void fetchCustomerProfile().finally(() => {
+      syncDraft();
+      writeMenuCache(menuStoresKey("all", null), stores);
+      setHydrated(true);
+    });
+    window.addEventListener(CUSTOMER_READY_EVENT, syncDraft);
+    window.addEventListener(CUSTOMER_LOGOUT_EVENT, syncDraft);
+    return () => {
+      window.removeEventListener(CUSTOMER_READY_EVENT, syncDraft);
+      window.removeEventListener(CUSTOMER_LOGOUT_EVENT, syncDraft);
+    };
   }, [hydrateSaved, phone, stores]);
 
   useEffect(() => {

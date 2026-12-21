@@ -6,9 +6,17 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { useLocale } from "@/components/providers/locale-provider";
+import {
+  CUSTOMER_LOGOUT_EVENT,
+  CUSTOMER_READY_EVENT,
+  ensureCustomerAuth,
+  fetchCustomerProfile,
+  requestCustomerAuth,
+} from "@/lib/auth/customer-client";
 import { MENU_NAV_START_EVENT } from "@/lib/menu/chrome-events";
+import { MENU_ORDERS_CACHE_KEY, readMenuCache, writeMenuCache } from "@/lib/menu/session-cache";
 import { MENU_CART_KEY } from "@/lib/stores/menu-cart";
-import { readTrackingTokens } from "@/lib/stores/menu-track-store";
+import type { VendorOrderRecord } from "@/lib/stores/order-types";
 import { cn } from "@/lib/utils";
 import { useMenuCartStore } from "@/stores/menu-cart-store";
 import { useMenuUiStore } from "@/stores/menu-ui-store";
@@ -49,18 +57,57 @@ export function MenuBottomNav(): ReactNode {
   }, [pathname]);
 
   useEffect(() => {
-    hydrateCart();
-    hydrateSaved();
-    setOrdersCount(readTrackingTokens().length);
+    let cancelled = false;
+
+    const syncWorkspace = async (): Promise<void> => {
+      hydrateCart();
+      hydrateSaved();
+      const profile = await fetchCustomerProfile();
+      if (cancelled) {
+        return;
+      }
+      if (!profile) {
+        setOrdersCount(0);
+        return;
+      }
+      const cached = readMenuCache<VendorOrderRecord[]>(MENU_ORDERS_CACHE_KEY);
+      if (cached) {
+        setOrdersCount(cached.filter((order) => order.status !== "DELIVERED" && order.status !== "CANCELED").length);
+      }
+      try {
+        const response = await fetch("/api/menu/orders", { cache: "no-store" });
+        const body = (await response.json()) as { ok?: boolean; orders?: VendorOrderRecord[] };
+        if (cancelled || !body.ok || !Array.isArray(body.orders)) {
+          return;
+        }
+        writeMenuCache(MENU_ORDERS_CACHE_KEY, body.orders);
+        setOrdersCount(
+          body.orders.filter((order) => order.status !== "DELIVERED" && order.status !== "CANCELED").length,
+        );
+      } catch {
+        // Badge stays on the last known signed-in count.
+      }
+    };
+
+    void syncWorkspace();
     const onStorage = (event: StorageEvent): void => {
-      if (event.key === MENU_CART_KEY) {
+      if (event.key === MENU_CART_KEY || event.key?.startsWith(`${MENU_CART_KEY}:`)) {
         hydrateCart();
       }
-      setOrdersCount(readTrackingTokens().length);
+    };
+    const onLogout = (): void => {
+      hydrateCart();
+      hydrateSaved();
+      setOrdersCount(0);
     };
     window.addEventListener("storage", onStorage);
+    window.addEventListener(CUSTOMER_READY_EVENT, syncWorkspace);
+    window.addEventListener(CUSTOMER_LOGOUT_EVENT, onLogout);
     return () => {
+      cancelled = true;
       window.removeEventListener("storage", onStorage);
+      window.removeEventListener(CUSTOMER_READY_EVENT, syncWorkspace);
+      window.removeEventListener(CUSTOMER_LOGOUT_EVENT, onLogout);
     };
   }, [hydrateCart, hydrateSaved]);
 
@@ -180,9 +227,17 @@ export function MenuBottomNav(): ReactNode {
                       event.stopPropagation();
                       if (checkoutOpen) {
                         useMenuUiStore.getState().closeCart();
-                      } else {
-                        useMenuUiStore.getState().openCart();
+                        return;
                       }
+                      void ensureCustomerAuth().then((ok) => {
+                        if (ok) {
+                          useMenuUiStore.getState().openCart();
+                          return;
+                        }
+                        requestCustomerAuth(() => {
+                          useMenuUiStore.getState().openCart();
+                        });
+                      });
                     }}
                     aria-expanded={checkoutOpen}
                     className="flex w-full flex-col items-center gap-0.5 px-1 py-1"

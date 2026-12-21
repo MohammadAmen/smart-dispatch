@@ -21,7 +21,6 @@ import {
   Truck,
   UserRound,
 } from "lucide-react";
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { BrandMark } from "@/components/brand/brand-mark";
@@ -31,6 +30,12 @@ import { useLocale } from "@/components/providers/locale-provider";
 import { CustomerReceiptPreview } from "@/components/stores/vendor-thermal-receipt";
 import { Button } from "@/components/ui/button";
 import { StatusBadge, type BadgeTone } from "@/components/ui/status-badge";
+import {
+  CUSTOMER_LOGOUT_EVENT,
+  CUSTOMER_READY_EVENT,
+  fetchCustomerProfile,
+  requestCustomerAuth,
+} from "@/lib/auth/customer-client";
 import {
   MENU_ORDERS_CACHE_KEY,
   readMenuCache,
@@ -127,49 +132,67 @@ export function OrderTrackerApp({
   const { t, locale } = useLocale();
   const [tokens, setTokens] = useState<string[]>(() => uniqueTrackingTokens([initialToken]));
   const [hydrated, setHydrated] = useState(false);
-  const [orders, setOrders] = useState<VendorOrderRecord[]>(
-    () => readMenuCache<VendorOrderRecord[]>(MENU_ORDERS_CACHE_KEY) ?? [],
-  );
+  const [signedIn, setSignedIn] = useState(false);
+  const [orders, setOrders] = useState<VendorOrderRecord[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(
-    () => (readMenuCache<VendorOrderRecord[]>(MENU_ORDERS_CACHE_KEY) ?? []).length === 0,
-  );
+  const [loading, setLoading] = useState(true);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [statusFilter, setStatusFilter] = useState<TrackerFilter>("ALL");
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const next = rememberTrackingTokens(uniqueTrackingTokens([initialToken, ...readTrackingTokens()]));
-    setTokens(next);
-    setHydrated(true);
+    let cancelled = false;
+    const boot = async (): Promise<void> => {
+      const profile = await fetchCustomerProfile();
+      if (cancelled) {
+        return;
+      }
+      setSignedIn(Boolean(profile));
+      if (!profile) {
+        setTokens([]);
+        setOrders([]);
+        setLoading(false);
+        setHydrated(true);
+        return;
+      }
+      const next = rememberTrackingTokens(uniqueTrackingTokens([initialToken, ...readTrackingTokens()]));
+      setTokens(next);
+      setHydrated(true);
+    };
+    void boot();
+    const onReady = (): void => {
+      void boot();
+    };
+    const onLogout = (): void => {
+      setSignedIn(false);
+      setTokens([]);
+      setOrders([]);
+      setLoading(false);
+    };
+    window.addEventListener(CUSTOMER_READY_EVENT, onReady);
+    window.addEventListener(CUSTOMER_LOGOUT_EVENT, onLogout);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(CUSTOMER_READY_EVENT, onReady);
+      window.removeEventListener(CUSTOMER_LOGOUT_EVENT, onLogout);
+    };
   }, [initialToken]);
 
   useEffect(() => {
-    if (!hydrated) {
+    if (!hydrated || !signedIn) {
       return;
     }
 
     let cancelled = false;
 
     const load = async (silent: boolean): Promise<void> => {
-      if (tokens.length === 0) {
-        if (!cancelled) {
-          setOrders([]);
-          setLoading(false);
-          setError(null);
-        }
-        return;
-      }
-
       if (!silent) {
         setLoading(true);
       }
 
       try {
         const response = await fetch("/api/menu/orders", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ tokens }),
+          method: "GET",
           cache: "no-store",
         });
         const body = (await response.json()) as
@@ -209,7 +232,7 @@ export function OrderTrackerApp({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [hydrated, t, tokens]);
+  }, [hydrated, signedIn, t, tokens]);
 
   const filteredOrders = useMemo(
     () => orders.filter((order) => matchesFilter(order.status, statusFilter)),
@@ -268,6 +291,7 @@ export function OrderTrackerApp({
             <p className="mt-1.5 text-xs text-muted-foreground">{t("menu.trackSubtitle")}</p>
           </div>
         </div>
+        {signedIn ? (
         <div className="mt-4 flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {FILTERS.map((filter) => {
             const active = statusFilter === filter;
@@ -313,6 +337,7 @@ export function OrderTrackerApp({
             </button>
           ) : null}
         </div>
+        ) : null}
       </header>
 
       <div className="space-y-4 px-4 py-4">
@@ -342,7 +367,7 @@ export function OrderTrackerApp({
             </span>
           </button>
         ) : null}
-        {tokens.length > 0 && !currentOrder ? (
+        {signedIn && tokens.length > 0 && !currentOrder ? (
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
             <span className="relative flex size-2">
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary/70" />
@@ -353,9 +378,21 @@ export function OrderTrackerApp({
         ) : null}
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
-        {loading && orders.length === 0 ? <TrackerSkeleton /> : null}
+        {signedIn && loading && orders.length === 0 ? <TrackerSkeleton /> : null}
 
-        {!loading && orders.length === 0 ? (
+        {!signedIn ? (
+          <div className="glass rounded-3xl px-4 py-10 text-center">
+            <p className="text-sm text-muted-foreground">{t("menu.ordersNeedAccount")}</p>
+            <button
+              type="button"
+              onClick={() => requestCustomerAuth()}
+              className="mt-4 inline-flex rounded-full bg-amber-400 px-4 py-2 text-xs font-bold text-slate-900"
+            >
+              {t("menu.accountSignIn")}
+            </button>
+          </div>
+        ) : null}
+        {signedIn && !loading && orders.length === 0 ? (
           <p className="glass rounded-3xl px-4 py-10 text-center text-sm text-muted-foreground">
             {t("menu.trackEmpty")}
           </p>

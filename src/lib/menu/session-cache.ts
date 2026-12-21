@@ -21,6 +21,17 @@ export function readMenuCache<T>(key: string): T | null {
   }
 }
 
+export function clearMenuCache(key: string): void {
+  if (!canUseStorage()) {
+    return;
+  }
+  try {
+    window.sessionStorage.removeItem(`${PREFIX}${key}`);
+  } catch {
+    // Ignore.
+  }
+}
+
 export function writeMenuCache<T>(key: string, value: T): void {
   if (!canUseStorage()) {
     return;

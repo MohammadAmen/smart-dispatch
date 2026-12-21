@@ -1,3 +1,5 @@
+import { checkoutStorageKey, readCustomerOwnerId } from "@/lib/auth/customer-scope";
+
 export const MENU_CHECKOUT_KEY = "sd-menu-checkout-v1";
 
 export interface MenuCheckoutDraft {
@@ -38,7 +40,7 @@ export function readCheckoutDraft(phone = ""): MenuCheckoutDraft {
   }
 
   try {
-    const raw = window.localStorage.getItem(MENU_CHECKOUT_KEY);
+    const raw = window.localStorage.getItem(checkoutStorageKey());
     if (!raw) {
       return fallback;
     }
@@ -49,12 +51,13 @@ export function readCheckoutDraft(phone = ""): MenuCheckoutDraft {
     }
 
     const row = parsed as Record<string, unknown>;
+    const signedIn = Boolean(readCustomerOwnerId());
     return {
-      phone: typeof row.phone === "string" && row.phone.trim() ? row.phone : phone,
-      guestName: typeof row.guestName === "string" ? row.guestName : "",
+      phone: signedIn && typeof row.phone === "string" && row.phone.trim() ? row.phone : phone,
+      guestName: signedIn && typeof row.guestName === "string" ? row.guestName : "",
       street: typeof row.street === "string" ? row.street : "",
-      apartment: typeof row.apartment === "string" ? row.apartment : "",
-      notes: typeof row.notes === "string" ? row.notes : "",
+      apartment: signedIn && typeof row.apartment === "string" ? row.apartment : "",
+      notes: signedIn && typeof row.notes === "string" ? row.notes : "",
       labeledAddress: typeof row.labeledAddress === "string" ? row.labeledAddress : "",
       latitude: typeof row.latitude === "number" && Number.isFinite(row.latitude) ? row.latitude : null,
       longitude:
@@ -71,7 +74,17 @@ export function writeCheckoutDraft(draft: MenuCheckoutDraft): void {
   }
 
   try {
-    window.localStorage.setItem(MENU_CHECKOUT_KEY, JSON.stringify(draft));
+    const signedIn = Boolean(readCustomerOwnerId());
+    const payload = signedIn
+      ? draft
+      : {
+          ...draft,
+          phone: "",
+          guestName: "",
+          apartment: "",
+          notes: "",
+        };
+    window.localStorage.setItem(checkoutStorageKey(), JSON.stringify(payload));
   } catch {
     // Private mode can block storage.
   }

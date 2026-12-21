@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { SWRConfig } from "swr";
 
+import { CustomerWorkspaceSync } from "@/components/menu/customer-workspace-sync";
 import { MenuBottomNav } from "@/components/menu/menu-bottom-nav";
 import { MenuCartHost } from "@/components/menu/menu-cart-host";
 import { MenuTabKeepAlive } from "@/components/menu/menu-tab-keep-alive";
@@ -25,6 +26,7 @@ export function MenuChrome({ children }: { children: ReactNode }): ReactNode {
         }}
       >
         <div className="pb-[calc(4.85rem+env(safe-area-inset-bottom))]">
+          <CustomerWorkspaceSync />
           <MenuTabKeepAlive>{children}</MenuTabKeepAlive>
           <MenuCartHost />
           <MenuTabLoader />

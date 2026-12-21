@@ -1,3 +1,9 @@
+import {
+  adoptLegacyCustomerStorage,
+  clearGuestCustomerStorage,
+  writeCustomerOwnerId,
+} from "@/lib/auth/customer-scope";
+import { MENU_ORDERS_CACHE_KEY, clearMenuCache } from "@/lib/menu/session-cache";
 import { useMenuUiStore } from "@/stores/menu-ui-store";
 
 export interface CustomerProfile {
@@ -14,9 +20,26 @@ export const CUSTOMER_LOGOUT_EVENT = "beev-customer-logout";
 let cachedProfile: CustomerProfile | null = null;
 let pendingAction: (() => void) | null = null;
 let inflight: Promise<CustomerProfile | null> | null = null;
+let authEpoch = 0;
+
+function hideCustomerWorkspace(): void {
+  writeCustomerOwnerId(null);
+  clearMenuCache(MENU_ORDERS_CACHE_KEY);
+}
+
+function bindCustomerWorkspace(profile: CustomerProfile | null): void {
+  if (!profile) {
+    hideCustomerWorkspace();
+    clearGuestCustomerStorage();
+    return;
+  }
+  writeCustomerOwnerId(profile.id);
+  adoptLegacyCustomerStorage(profile.id);
+}
 
 export function rememberCustomerProfile(profile: CustomerProfile | null): void {
   cachedProfile = profile;
+  bindCustomerWorkspace(profile);
 }
 
 export function peekCustomerProfile(): CustomerProfile | null {
@@ -48,19 +71,26 @@ export async function fetchCustomerProfile(): Promise<CustomerProfile | null> {
     return inflight;
   }
 
+  const epoch = authEpoch;
   inflight = (async () => {
     try {
       const response = await fetch("/api/auth/customer", { cache: "no-store" });
+      if (epoch !== authEpoch) {
+        return cachedProfile;
+      }
       if (!response.ok) {
         cachedProfile = null;
+        hideCustomerWorkspace();
         return null;
       }
       const body = (await response.json()) as { ok?: boolean; user?: CustomerProfile };
       if (!body.ok || !body.user?.phone || !body.user.name) {
         cachedProfile = null;
+        hideCustomerWorkspace();
         return null;
       }
       cachedProfile = body.user;
+      bindCustomerWorkspace(body.user);
       return body.user;
     } catch {
       return cachedProfile;
@@ -82,8 +112,11 @@ export async function ensureCustomerAuth(): Promise<boolean> {
 }
 
 export async function logoutCustomer(): Promise<void> {
+  authEpoch += 1;
+  inflight = null;
   cachedProfile = null;
   pendingAction = null;
+  bindCustomerWorkspace(null);
   try {
     await fetch("/api/auth/session", { method: "DELETE" });
   } catch {

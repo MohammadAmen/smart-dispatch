@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+import { readPhoneSessionUser } from "@/lib/auth/customer-profile";
+import { prisma } from "@/lib/db";
 import { cancelPublicOrderByToken } from "@/lib/stores/vendor-orders";
 import { isTrackingToken } from "@/lib/stores/tracking-token";
 
@@ -16,6 +18,22 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   if (!isTrackingToken(token)) {
     return NextResponse.json({ ok: false, error: "Invalid tracking link." }, { status: 400 });
+  }
+
+  const user = await readPhoneSessionUser();
+  if (!user || user.role !== "CUSTOMER") {
+    return NextResponse.json({ ok: false, error: "Sign in first." }, { status: 401 });
+  }
+
+  const owned = await prisma.order.findFirst({
+    where: {
+      trackingToken: token,
+      OR: [{ customerId: user.id }, { customerId: null, customerPhone: user.phone }],
+    },
+    select: { id: true },
+  });
+  if (!owned) {
+    return NextResponse.json({ ok: false, error: "Order not found." }, { status: 404 });
   }
 
   try {

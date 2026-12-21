@@ -1,3 +1,4 @@
+import { trackingStorageKey } from "@/lib/auth/customer-scope";
 import { isTrackingToken, uniqueTrackingTokens } from "@/lib/stores/tracking-token";
 
 export const MENU_TRACK_STORAGE_KEY = "sd-menu-tokens-v1";
@@ -9,7 +10,11 @@ export function readTrackingTokens(): string[] {
   }
 
   try {
-    const raw = window.localStorage.getItem(MENU_TRACK_STORAGE_KEY);
+    const key = trackingStorageKey();
+    if (!key) {
+      return [];
+    }
+    const raw = window.localStorage.getItem(key);
     if (!raw) {
       return [];
     }
@@ -32,7 +37,11 @@ export function rememberTrackingToken(token: string): string[] {
 
   const next = uniqueTrackingTokens([token, ...readTrackingTokens()]).slice(0, MAX_STORED_TOKENS);
   try {
-    window.localStorage.setItem(MENU_TRACK_STORAGE_KEY, JSON.stringify(next));
+    const key = trackingStorageKey();
+    if (!key) {
+      return next;
+    }
+    window.localStorage.setItem(key, JSON.stringify(next));
   } catch {
     // Private mode can block storage.
   }
@@ -49,7 +58,11 @@ export function rememberTrackingTokens(tokens: string[]): string[] {
   }
 
   try {
-    window.localStorage.setItem(MENU_TRACK_STORAGE_KEY, JSON.stringify(next));
+    const key = trackingStorageKey();
+    if (!key) {
+      return next;
+    }
+    window.localStorage.setItem(key, JSON.stringify(next));
   } catch {
     // Private mode can block storage.
   }

@@ -83,7 +83,7 @@ export function MenuPersistentCart({
   useEffect(() => {
     hydrate();
     const onStorage = (event: StorageEvent): void => {
-      if (event.key === MENU_CART_KEY) {
+      if (event.key === MENU_CART_KEY || event.key?.startsWith(`${MENU_CART_KEY}:`)) {
         hydrate();
       }
     };

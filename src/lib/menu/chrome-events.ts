@@ -1,5 +1,6 @@
 "use client";
 
+import { ensureCustomerAuth, requestCustomerAuth } from "@/lib/auth/customer-client";
 import { useMenuUiStore } from "@/stores/menu-ui-store";
 
 export const MENU_OPEN_CART_EVENT = "beev-menu-open-cart";
@@ -8,10 +9,19 @@ export const MENU_CHECKOUT_STATE_EVENT = "beev-menu-checkout-state";
 export const MENU_NAV_START_EVENT = "beev-menu-nav-start";
 
 export function requestMenuCartOpen(): void {
-  useMenuUiStore.getState().openCart();
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new Event(MENU_OPEN_CART_EVENT));
-  }
+  const open = (): void => {
+    useMenuUiStore.getState().openCart();
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event(MENU_OPEN_CART_EVENT));
+    }
+  };
+  void ensureCustomerAuth().then((ok) => {
+    if (ok) {
+      open();
+      return;
+    }
+    requestCustomerAuth(open);
+  });
 }
 
 export function requestMenuSavedOpen(): void {

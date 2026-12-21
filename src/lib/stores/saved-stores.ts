@@ -1,3 +1,5 @@
+import { savedStoresStorageKey } from "@/lib/auth/customer-scope";
+
 export const SAVED_STORES_KEY = "sd-saved-stores-v1";
 
 export interface SavedStore {
@@ -34,7 +36,11 @@ export function readSavedStores(): SavedStore[] {
     return [];
   }
   try {
-    const raw = window.localStorage.getItem(SAVED_STORES_KEY);
+    const key = savedStoresStorageKey();
+    if (!key) {
+      return [];
+    }
+    const raw = window.localStorage.getItem(key);
     if (!raw) {
       return [];
     }
@@ -76,7 +82,11 @@ export function writeSavedStores(stores: SavedStore[]): void {
     return;
   }
   try {
-    window.localStorage.setItem(SAVED_STORES_KEY, JSON.stringify(stores));
+    const key = savedStoresStorageKey();
+    if (!key) {
+      return;
+    }
+    window.localStorage.setItem(key, JSON.stringify(stores));
   } catch {
     // Private mode can block storage.
   }

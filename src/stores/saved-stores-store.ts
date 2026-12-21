@@ -13,6 +13,7 @@ interface SavedStoresState {
   stores: SavedStore[];
   hydrated: boolean;
   hydrate: () => void;
+  reset: () => void;
   isSaved: (storeId: string) => boolean;
   toggle: (store: SavedStore) => void;
   remove: (storeId: string) => void;
@@ -23,6 +24,9 @@ export const useSavedStoresStore = create<SavedStoresState>()((set, get) => ({
   hydrated: false,
   hydrate: () => {
     set({ stores: readSavedStores(), hydrated: true });
+  },
+  reset: () => {
+    set({ stores: [], hydrated: true });
   },
   isSaved: (storeId) => get().stores.some((store) => store.id === storeId),
   toggle: (store) => {
