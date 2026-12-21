@@ -10,6 +10,7 @@ import {
   fetchCustomerProfile,
 } from "@/lib/auth/customer-client";
 import { publishMenuCheckoutState } from "@/lib/menu/chrome-events";
+import { CUSTOMER_ADDRESSES_EVENT } from "@/lib/stores/customer-addresses-client";
 import {
   emptyCheckoutDraft,
   readCheckoutDraft,
@@ -45,9 +46,11 @@ export function MenuCartHost(): ReactNode {
     void fetchCustomerProfile().finally(syncDraft);
     window.addEventListener(CUSTOMER_READY_EVENT, syncDraft);
     window.addEventListener(CUSTOMER_LOGOUT_EVENT, syncDraft);
+    window.addEventListener(CUSTOMER_ADDRESSES_EVENT, syncDraft);
     return () => {
       window.removeEventListener(CUSTOMER_READY_EVENT, syncDraft);
       window.removeEventListener(CUSTOMER_LOGOUT_EVENT, syncDraft);
+      window.removeEventListener(CUSTOMER_ADDRESSES_EVENT, syncDraft);
     };
   }, []);
 

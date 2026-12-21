@@ -1,13 +1,15 @@
 "use client";
 
-import { ChevronRight, LoaderCircle, MapPin, Navigation, ShoppingBag, Store, Trash2, X } from "lucide-react";
+import { ChevronRight, LoaderCircle, Navigation, ShoppingBag, Store, Trash2, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { CustomerAddressBook } from "@/components/menu/customer-address-book";
 import { MenuQtyControl } from "@/components/menu/menu-qty-control";
 import { useLocale } from "@/components/providers/locale-provider";
 import { Button } from "@/components/ui/button";
 import type { CartStoreGroup } from "@/lib/stores/menu-cart";
+import { applyAddressToDraft } from "@/lib/stores/customer-addresses-client";
 import {
   composeDeliveryAddress,
   hasValidCoords,
@@ -347,73 +349,36 @@ export function MenuCheckoutSheet({
                 </>
               ) : (
                 <>
-                  <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3 dark:border-slate-800 dark:bg-slate-900">
-                    <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-400/20 text-amber-700">
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50/70 px-3 py-3 dark:border-amber-500/30 dark:bg-amber-500/10">
+                    <p className="text-sm font-bold text-slate-900 dark:text-slate-50">{t("menu.confirmAddress")}</p>
+                    <p className="mt-1 text-[11px] leading-5 text-slate-600 dark:text-slate-300">
+                      {t("menu.confirmAddressHint")}
+                    </p>
+                    <p className="mt-2 text-xs font-medium text-slate-700 dark:text-slate-200">
+                      {composeDeliveryAddress(draft) || t("menu.addressMissing")}
+                    </p>
+                    {!coordsReady ? (
+                      <p className="mt-1 text-[11px] text-slate-500">{t("menu.detectingLocation")}</p>
+                    ) : null}
+                  </div>
+
+                  <CustomerAddressBook
+                    compact
+                    onSelected={(address) => {
+                      onChange(applyAddressToDraft(address, draft));
+                    }}
+                  />
+
+                  {!coordsReady ? (
+                    <Button variant="outline" className="h-11 w-full" onPress={onLocate} isDisabled={locating}>
                       {locating ? (
                         <LoaderCircle className="size-4 animate-spin" />
                       ) : (
-                        <MapPin className="size-4" />
+                        <Navigation className="size-4" />
                       )}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold">
-                        {coordsReady ? t("menu.locationReady") : t("menu.detectingLocation")}
-                      </p>
-                      <p className="mt-0.5 text-[11px] leading-4 text-slate-500">
-                        {composeDeliveryAddress(draft) || t("menu.addressMissing")}
-                      </p>
-                    </div>
-                  </div>
-
-                  <Button variant="outline" className="h-11 w-full" onPress={onLocate} isDisabled={locating}>
-                    {locating ? (
-                      <LoaderCircle className="size-4 animate-spin" />
-                    ) : (
-                      <Navigation className="size-4" />
-                    )}
-                    {t("menu.useGps")}
-                  </Button>
-
-                  <label className="block space-y-1.5 text-xs font-medium text-slate-500">
-                    {t("menu.street")}
-                    <input
-                      value={draft.street}
-                      onChange={(event) => onChange({ street: event.target.value })}
-                      placeholder={t("menu.streetHint")}
-                      className={fieldClass}
-                      autoComplete="street-address"
-                    />
-                  </label>
-                  <label className="block space-y-1.5 text-xs font-medium text-slate-500">
-                    {t("menu.apartment")}
-                    <input
-                      value={draft.apartment}
-                      onChange={(event) => onChange({ apartment: event.target.value })}
-                      placeholder={t("menu.apartmentHint")}
-                      className={fieldClass}
-                      autoComplete="off"
-                    />
-                  </label>
-                  <label className="block space-y-1.5 text-xs font-medium text-slate-500">
-                    {t("menu.notes")}
-                    <input
-                      value={draft.notes}
-                      onChange={(event) => onChange({ notes: event.target.value })}
-                      placeholder={t("menu.notesHint")}
-                      className={fieldClass}
-                      autoComplete="off"
-                    />
-                  </label>
-                  <label className="block space-y-1.5 text-xs font-medium text-slate-500">
-                    {t("menu.phone")}
-                    <input
-                      value={draft.phone}
-                      onChange={(event) => onChange({ phone: event.target.value })}
-                      inputMode="tel"
-                      className={fieldClass}
-                      autoComplete="tel"
-                    />
-                  </label>
+                      {t("menu.useGps")}
+                    </Button>
+                  ) : null}
 
                   {groups.map((group) => (
                     <label

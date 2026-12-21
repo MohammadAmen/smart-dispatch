@@ -38,6 +38,11 @@ function bindCustomerWorkspace(profile: CustomerProfile | null): void {
 }
 
 export function rememberCustomerProfile(profile: CustomerProfile | null): void {
+  if (profile) {
+    // Drop any in-flight guest lookup so a late 401 cannot wipe the fresh session.
+    authEpoch += 1;
+    inflight = null;
+  }
   cachedProfile = profile;
   bindCustomerWorkspace(profile);
 }

@@ -152,23 +152,28 @@ export function CustomerPhoneGate(): ReactElement | null {
 
   const finishAuth = (user: CustomerProfile): void => {
     rememberCustomerProfile(user);
-    const draft = readCheckoutDraft(user.phone);
-    writeCheckoutDraft({
-      ...draft,
-      phone: user.phone,
-      guestName: user.name,
-    });
-    window.dispatchEvent(
-      new CustomEvent<CustomerProfile>(CUSTOMER_READY_EVENT, { detail: user }),
-    );
+    setWorking(false);
     setOpen(false);
-    consumePendingCustomerAction();
+    window.setTimeout(() => {
+      const draft = readCheckoutDraft(user.phone);
+      writeCheckoutDraft({
+        ...draft,
+        phone: user.phone,
+        guestName: user.name,
+      });
+      window.dispatchEvent(
+        new CustomEvent<CustomerProfile>(CUSTOMER_READY_EVENT, { detail: user }),
+      );
+      consumePendingCustomerAction();
+    }, 0);
   };
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     setWorking(true);
     setError(null);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 20000);
     try {
       const response = await fetch("/api/auth/customer", {
         method: "POST",
@@ -180,6 +185,7 @@ export function CustomerPhoneGate(): ReactElement | null {
           password,
           confirmPassword,
         }),
+        signal: controller.signal,
       });
       const body = (await response.json()) as {
         ok?: boolean;
@@ -195,6 +201,7 @@ export function CustomerPhoneGate(): ReactElement | null {
     } catch {
       setError(t("menu.phoneGate.unavailable"));
     } finally {
+      window.clearTimeout(timeoutId);
       setWorking(false);
     }
   };

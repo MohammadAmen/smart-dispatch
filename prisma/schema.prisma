@@ -112,12 +112,32 @@ model User {
   driver           Driver?
   ownedStores      Store[]
   customerOrders   Order[]   @relation("CustomerOrders")
+  customerAddresses CustomerAddress[]
   auditLogs        AuditLog[]
   storyLikes       StoryLike[]
 
   @@index([role])
   @@index([fcmToken])
   @@map("users")
+}
+
+/// Saved delivery addresses for a signed-in customer. Last used address is the active one.
+model CustomerAddress {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label      String   @db.VarChar(40)
+  street     String   @db.VarChar(180)
+  apartment  String   @default("") @db.VarChar(80)
+  notes      String   @default("") @db.VarChar(240)
+  latitude   Float?
+  longitude  Float?
+  lastUsedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId, lastUsedAt])
+  @@map("customer_addresses")
 }
 
 model Driver {

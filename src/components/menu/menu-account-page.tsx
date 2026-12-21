@@ -14,6 +14,7 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 
 import { BrandMark } from "@/components/brand/brand-mark";
+import { CustomerAddressBook } from "@/components/menu/customer-address-book";
 import { useLocale } from "@/components/providers/locale-provider";
 import {
   CUSTOMER_LOGOUT_EVENT,
@@ -239,6 +240,14 @@ export function MenuAccountPage(): ReactNode {
             {message ? <p className="text-center text-xs font-medium text-amber-700">{message}</p> : null}
           </div>
         </section>
+
+        {profile ? (
+          <section className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950">
+            <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{t("menu.addressBook")}</p>
+            <p className="mt-1 mb-3 text-xs text-slate-500">{t("menu.addressBookHint")}</p>
+            <CustomerAddressBook />
+          </section>
+        ) : null}
 
         <section className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950"
         >
